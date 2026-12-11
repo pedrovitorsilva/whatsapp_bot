@@ -3,3 +3,4 @@ railway-*.env
 waha-sessions/
 n8n-data/
 .claude
+railway-transfer/
