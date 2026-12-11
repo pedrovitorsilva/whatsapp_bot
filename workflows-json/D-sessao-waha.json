@@ -1,0 +1,149 @@
+{
+  "id": "wfEscalasSessao1",
+  "name": "Escalas D - Sessao WAHA",
+  "active": false,
+  "nodes": [
+    {
+      "id": "d1a0c1de-0001-4b5e-9a10-000000000001",
+      "name": "Trigger 30min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d1a0c1de-0002-4b5e-9a10-000000000002",
+      "name": "Status sessao",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        250,
+        0
+      ],
+      "parameters": {
+        "url": "http://waha:3000/api/sessions/default",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__CRED_WAHA__",
+          "name": "WAHA API Key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "d1a0c1de-0003-4b5e-9a10-000000000003",
+      "name": "Nao esta WORKING?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "WORKING",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d1a0c1de-0004-4b5e-9a10-000000000004",
+      "name": "Alerta sessao",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        750,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "__ALERT_EMAIL__",
+        "toEmail": "__ALERT_EMAIL__",
+        "subject": "[escalas] Sessao do WhatsApp fora do ar",
+        "emailFormat": "text",
+        "text": "=Sessao WAHA \"default\" nao esta WORKING.\n\nStatus: {{ $json.status ?? \"sem resposta do WAHA\" }}\nDetalhe: {{ JSON.stringify($json.error ?? \"\") }}\n\nAbra o dashboard do WAHA, reinicie a sessao ou escaneie o QR.",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "__CRED_SMTP__",
+          "name": "SMTP alertas"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Trigger 30min": {
+      "main": [
+        [
+          {
+            "node": "Status sessao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status sessao": {
+      "main": [
+        [
+          {
+            "node": "Nao esta WORKING?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nao esta WORKING?": {
+      "main": [
+        [
+          {
+            "node": "Alerta sessao",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Bahia"
+  },
+  "pinData": {}
+}
